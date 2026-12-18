@@ -5,9 +5,11 @@ import {
   CheckCircle2,
   Loader2,
   PlusCircle,
+  Sparkles,
   X,
 } from 'lucide-react';
 import AdminAccessView from './components/AdminAccessView';
+import AiDraftModal from './components/AiDraftModal';
 import DashboardView from './components/DashboardView';
 import EmptyStateCard from './components/EmptyStateCard';
 import Footer from './components/Footer';
@@ -100,10 +102,11 @@ export default function App() {
   const [ideaSearch, setIdeaSearch] = useState('');
   const [ideaTag, setIdeaTag] = useState('전체');
 
-  // 관리자 폼 상태
+  // 관리자 폼 및 AI 초고 생성 모달 상태
   const [showResearchForm, setShowResearchForm] = useState(false);
   const [editingResearch, setEditingResearch] = useState(null);
   const [editingIdea, setEditingIdea] = useState(null);
+  const [showAiDraftModal, setShowAiDraftModal] = useState(false);
 
   // 1. 서버리스 AI API 키 설정 여부 확인
   useEffect(() => {
@@ -722,14 +725,27 @@ export default function App() {
         {/* 3. 논문·콘텐츠 초고 */}
         {activeTab === 'ideas' && (
           <>
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">
-                논문·콘텐츠 초고 &amp; 아이디어 노트
-              </h2>
-              <p className="text-sm text-stone-600 mt-1">
-                연구 아이디어와 논문 집필 초고를 주제별로 연결하고 공개 범위를
-                지정합니다.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">
+                  논문·콘텐츠 초고 &amp; 아이디어 노트
+                </h2>
+                <p className="text-sm text-stone-600 mt-1">
+                  연구 아이디어와 논문 집필 초고를 주제별로 연결하고 공개 범위를
+                  지정합니다.
+                </p>
+              </div>
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowAiDraftModal(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-xs self-start sm:self-auto cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  AI 초고 생성 &amp; API 키 설정
+                </button>
+              )}
             </div>
 
             {isAdmin && (
@@ -834,6 +850,17 @@ export default function App() {
       </main>
 
       <Footer />
+
+      {/* 관리자 전용 AI 초고 생성 및 Gemini API 키(localStorage) 설정 모달 */}
+      {isAdmin && (
+        <AiDraftModal
+          isOpen={showAiDraftModal}
+          onClose={() => setShowAiDraftModal(false)}
+          topics={topics}
+          researchItems={visibleResearch}
+          onSaveToFirestore={handleSaveIdea}
+        />
+      )}
     </div>
   );
 }
