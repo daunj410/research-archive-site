@@ -93,19 +93,34 @@ export default function App() {
       return;
     }
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
+    const loadingTimeout = window.setTimeout(() => {
       setAuthLoading(false);
+    }, 2500);
 
-      // 로그아웃되거나 비관리자 계정으로 바뀌면 열려 있던 관리자 폼을 닫습니다.
-      if (!isAdminUser(user)) {
-        setShowResearchForm(false);
-        setEditingResearch(null);
-        setEditingIdea(null);
+    const unsubscribeAuth = onAuthStateChanged(
+      auth,
+      (user) => {
+        window.clearTimeout(loadingTimeout);
+        setCurrentUser(user);
+        setAuthLoading(false);
+
+        // 로그아웃되거나 비관리자 계정으로 바뀌면 열려 있던 관리자 폼을 닫습니다.
+        if (!isAdminUser(user)) {
+          setShowResearchForm(false);
+          setEditingResearch(null);
+          setEditingIdea(null);
+        }
+      },
+      () => {
+        window.clearTimeout(loadingTimeout);
+        setAuthLoading(false);
       }
-    });
+    );
 
-    return () => unsubscribeAuth();
+    return () => {
+      window.clearTimeout(loadingTimeout);
+      unsubscribeAuth();
+    };
   }, []);
 
   // 2. Firestore의 연구 자료 및 아이디어 컬렉션을 실시간 구독합니다.

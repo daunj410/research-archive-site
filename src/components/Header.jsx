@@ -92,11 +92,7 @@ export default function Header({
 
           {/* Google 로그인 / 로그인 사용자 정보 영역 */}
           <div className="flex items-center gap-2.5 self-start md:self-auto">
-            {authLoading ? (
-              <span className="px-3.5 py-2 rounded-xl bg-stone-100 text-stone-500 text-xs font-medium">
-                로그인 상태 확인 중...
-              </span>
-            ) : currentUser ? (
+            {currentUser ? (
               <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5">
                 {currentUser.photoURL ? (
                   <img
