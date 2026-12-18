@@ -85,7 +85,7 @@ export default function Header({
                 Personal Literary Archive
               </p>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                나만의 연구 아카이브 &amp; 콘텐츠 노트
+                나의 연구실
               </h1>
             </div>
           </div>

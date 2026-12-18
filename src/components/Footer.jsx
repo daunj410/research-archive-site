@@ -5,7 +5,7 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-stone-500">
         <p>
           <strong className="text-slate-700 font-semibold">
-            나만의 연구 아카이브 &amp; 콘텐츠 노트
+            나의 연구실
           </strong>{' '}
           — 영문학 연구 자료 정리 및 글감 기록을 위한 웹 공간
         </p>
