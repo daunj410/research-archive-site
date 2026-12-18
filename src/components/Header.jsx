@@ -1,32 +1,57 @@
-import { BookOpen, Eye, Feather, Lock, ShieldCheck } from 'lucide-react';
+import {
+  BookOpen,
+  Eye,
+  Feather,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
 
-// 상단 헤더: 사이트 제목, 방문자/관리자 모드 전환, 화면 탭 이동을 담당합니다.
+// 상단 헤더: 사이트 제목, Google 로그인/로그아웃, 관리자 권한 상태 표시, 탭 이동을 담당합니다.
 export default function Header({
   activeTab,
   onTabChange,
-  isAdminMode,
-  onToggleAdminMode,
+  currentUser,
+  isAdmin,
+  authLoading,
+  isAuthBusy,
+  onGoogleLogin,
+  onLogout,
   researchCount,
   ideaCount,
 }) {
   return (
     <header className="border-b border-stone-200 bg-white/95 backdrop-blur-sm sticky top-0 z-30">
-      {/* 방문자 모드 vs 관리자 모드를 색깔과 문구로 명확히 구분하는 상단 안내 띠 */}
+      {/* 현재 권한 상태를 색상과 문구로 명확히 보여 주는 상단 상태 띠 */}
       <div
         className={`border-b px-4 py-2 text-xs sm:text-sm transition-colors ${
-          isAdminMode
+          isAdmin
             ? 'bg-amber-50 border-amber-200 text-amber-950'
-            : 'bg-emerald-50/80 border-emerald-200/80 text-emerald-950'
+            : currentUser
+              ? 'bg-sky-50 border-sky-200 text-sky-950'
+              : 'bg-emerald-50/80 border-emerald-200/80 text-emerald-950'
         }`}
       >
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-medium">
-            {isAdminMode ? (
+            {isAdmin ? (
               <>
                 <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
                 <span>
-                  <strong className="font-semibold">관리자 편집 모드</strong> —
-                  새 자료 등록, 초고 작성, 수정·삭제 버튼이 활성화되었습니다.
+                  <strong className="font-semibold">관리자 인증 완료</strong> (
+                  {currentUser.email}) — 작성·수정·삭제 버튼이 활성화되었습니다.
+                </span>
+              </>
+            ) : currentUser ? (
+              <>
+                <UserCheck className="w-4 h-4 text-sky-700 shrink-0" />
+                <span>
+                  <strong className="font-semibold">
+                    방문자 계정 로그인 중
+                  </strong>{' '}
+                  ({currentUser.email}) — 공개 열람 전용이며 편집은 지정된 관리자만
+                  가능합니다.
                 </span>
               </>
             ) : (
@@ -34,18 +59,20 @@ export default function Header({
                 <Eye className="w-4 h-4 text-emerald-700 shrink-0" />
                 <span>
                   <strong className="font-semibold">방문자 공개 열람 모드</strong>{' '}
-                  — 외부 방문자에게 보이는 읽기 전용 화면입니다.
+                  — 누구나 공개 자료를 볼 수 있습니다. 관리자는 Google 로그인 후
+                  편집하세요.
                 </span>
               </>
             )}
           </div>
+
           <span className="text-[11px] sm:text-xs opacity-75">
-            샘플 데이터 체험 버전 (로그인·서버 연결 전 UI)
+            Firebase Auth · Firestore 실시간 연동
           </span>
         </div>
       </div>
 
-      {/* 메인 네비게이션 및 모드 전환 버튼 */}
+      {/* 메인 네비게이션 및 Google 로그인/로그아웃 영역 */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* 사이트 로고 및 제목 */}
@@ -63,36 +90,68 @@ export default function Header({
             </div>
           </div>
 
-          {/* 방문자 보기 / 관리자 편집 전환 스위치 */}
-          <div
-            className="inline-flex items-center rounded-xl border border-stone-200 bg-stone-100/90 p-1 self-start md:self-auto"
-            role="group"
-            aria-label="화면 권한 모드 전환"
-          >
-            <button
-              type="button"
-              onClick={() => onToggleAdminMode(false)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                !isAdminMode
-                  ? 'bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200'
-                  : 'text-stone-600 hover:text-slate-900'
-              }`}
-            >
-              <Eye className="w-4 h-4" />
-              방문자 공개 보기
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleAdminMode(true)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                isAdminMode
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-600 hover:text-slate-900'
-              }`}
-            >
-              <Lock className="w-4 h-4" />
-              관리자 편집 모드
-            </button>
+          {/* Google 로그인 / 로그인 사용자 정보 영역 */}
+          <div className="flex items-center gap-2.5 self-start md:self-auto">
+            {authLoading ? (
+              <span className="px-3.5 py-2 rounded-xl bg-stone-100 text-stone-500 text-xs font-medium">
+                로그인 상태 확인 중...
+              </span>
+            ) : currentUser ? (
+              <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5">
+                {currentUser.photoURL ? (
+                  <img
+                    src={currentUser.photoURL}
+                    alt={currentUser.displayName || '사용자 프로필'}
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 rounded-full border border-stone-200"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">
+                    {(currentUser.email || 'U')[0].toUpperCase()}
+                  </div>
+                )}
+
+                <div className="text-left leading-tight">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-slate-900">
+                      {currentUser.displayName || 'Google 사용자'}
+                    </span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
+                        isAdmin
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      {isAdmin ? '관리자' : '열람 전용'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-500">
+                    {currentUser.email}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  disabled={isAuthBusy}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  로그아웃
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onGoogleLogin}
+                disabled={isAuthBusy}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed transition shadow-xs cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                {isAuthBusy ? 'Google 로그인 중...' : 'Google 로그인 (관리자)'}
+              </button>
+            )}
           </div>
         </div>
 

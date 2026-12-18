@@ -1,4 +1,4 @@
-import { Calendar, Lock, Pencil, Trash2 } from 'lucide-react';
+import { Calendar, Loader2, Lock, Pencil, Trash2 } from 'lucide-react';
 
 // 콘텐츠 상태별로 눈에 잘 띄는 배지 색상을 돌려줍니다.
 function getStatusBadgeClass(status) {
@@ -14,11 +14,17 @@ function getStatusBadgeClass(status) {
 // 개별 콘텐츠 초고·아이디어 카드 컴포넌트입니다.
 export default function IdeaCard({
   idea,
-  isAdminMode,
+  isAdmin,
+  deletingId,
   onSelectTag,
   onEdit,
   onDelete,
 }) {
+  const isDeleting = deletingId === idea.id;
+  const dateText =
+    idea.updatedAtLabel ||
+    (typeof idea.updatedAt === 'string' ? idea.updatedAt : '최근 작성');
+
   return (
     <article className="bg-white rounded-2xl border border-stone-200 shadow-xs hover:shadow-md transition-shadow flex flex-col overflow-hidden">
       {/* 1. 방문자 공개 열람 영역 */}
@@ -39,7 +45,7 @@ export default function IdeaCard({
 
           <span className="inline-flex items-center gap-1 text-xs text-stone-400">
             <Calendar className="w-3.5 h-3.5" />
-            {idea.updatedAt}
+            {dateText}
           </span>
         </div>
 
@@ -80,8 +86,8 @@ export default function IdeaCard({
         )}
       </div>
 
-      {/* 2. 관리자 전용 수정·삭제 영역 (방문자 모드에서는 보이지 않습니다) */}
-      {isAdminMode && (
+      {/* 2. 관리자 전용 수정·삭제 영역 (관리자 이메일 로그인 시에만 표시) */}
+      {isAdmin && (
         <div className="bg-amber-50/90 border-t-2 border-dashed border-amber-300 px-5 py-3 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-900">
             <Lock className="w-3.5 h-3.5 text-amber-700" />
@@ -91,19 +97,30 @@ export default function IdeaCard({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={isDeleting}
               onClick={() => onEdit(idea)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50 transition cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
               수정
             </button>
             <button
               type="button"
-              onClick={() => onDelete(idea.id)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+              disabled={isDeleting}
+              onClick={() => onDelete(idea.id, idea.title)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              삭제
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  삭제 중...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  삭제
+                </>
+              )}
             </button>
           </div>
         </div>

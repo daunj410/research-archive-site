@@ -1,4 +1,4 @@
-import { FolderOpen, RotateCcw } from 'lucide-react';
+import { FolderOpen, Loader2, Sparkles } from 'lucide-react';
 
 // 검색 결과가 없거나 등록된 데이터가 하나도 없을 때 보여 주는 안내 카드입니다.
 export default function EmptyStateCard({
@@ -6,6 +6,7 @@ export default function EmptyStateCard({
   description,
   actionLabel,
   onAction,
+  actionDisabled = false,
 }) {
   return (
     <div className="bg-white rounded-2xl border border-dashed border-stone-300 px-6 py-14 text-center flex flex-col items-center justify-center">
@@ -19,10 +20,15 @@ export default function EmptyStateCard({
       {actionLabel && onAction && (
         <button
           type="button"
+          disabled={actionDisabled}
           onClick={onAction}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4" />
+          {actionDisabled ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Sparkles className="w-4 h-4" />
+          )}
           {actionLabel}
         </button>
       )}

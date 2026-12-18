@@ -1,4 +1,4 @@
-// 하단 바닥글: 현재 사이트가 샘플 데이터 기반 데모 화면임을 안내합니다.
+// 하단 바닥글: Firebase Spark 무료 요금제 기반 Auth + Firestore 연동을 안내합니다.
 export default function Footer() {
   return (
     <footer className="mt-16 border-t border-stone-200 bg-white/70">
@@ -10,7 +10,7 @@ export default function Footer() {
           — 영문학 연구 자료 정리 및 글감 기록을 위한 웹 공간
         </p>
         <p>
-          현재 화면은 샘플 데이터로 동작하며, 새로고침 시 초기 샘플 상태로 돌아갑니다.
+          Firebase 무료(Spark) 요금제 · Google 로그인 &amp; Firestore 실시간 저장소 연동
         </p>
       </div>
     </footer>

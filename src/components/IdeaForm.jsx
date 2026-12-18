@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Feather, Lock, Save, X } from 'lucide-react';
+import { Feather, Loader2, Lock, Save, X } from 'lucide-react';
 import {
   IDEA_FORMAT_OPTIONS,
   IDEA_STATUS_OPTIONS,
@@ -7,7 +7,12 @@ import {
 import { parseTagsInput } from '../utils/urlValidator';
 
 // 관리자 전용 콘텐츠 초고 및 아이디어 작성·수정 폼 컴포넌트입니다.
-export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
+export default function IdeaForm({
+  editingIdea,
+  isSubmitting,
+  onSave,
+  onCancelEdit,
+}) {
   const [title, setTitle] = useState('');
   const [format, setFormat] = useState(IDEA_FORMAT_OPTIONS[0]);
   const [status, setStatus] = useState(IDEA_STATUS_OPTIONS[0]);
@@ -37,36 +42,45 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
     }
   }, [editingIdea]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    // 저장 진행 중일 때는 중복 클릭을 방지합니다.
+    if (isSubmitting) return;
 
     if (!title.trim() || !summary.trim()) {
       setErrorMessage('아이디어 제목과 한 줄 요약은 꼭 입력해 주세요.');
       return;
     }
 
-    // 오늘 날짜를 YYYY-MM-DD 형식으로 기록합니다.
     const today = new Date().toISOString().slice(0, 10);
-
-    onSave({
-      id: editingIdea ? editingIdea.id : `idea-${Date.now()}`,
-      title: title.trim(),
-      format,
-      status,
-      updatedAt: today,
-      summary: summary.trim(),
-      draftContent: draftContent.trim(),
-      tags: parseTagsInput(tagsText),
-    });
-
-    // 새 글 작성이었다면 입력칸을 비워 다음 글을 바로 쓸 수 있게 합니다.
-    if (!editingIdea) {
-      setTitle('');
-      setSummary('');
-      setDraftContent('');
-      setTagsText('');
-    }
     setErrorMessage('');
+
+    try {
+      await onSave({
+        id: editingIdea ? editingIdea.id : null,
+        title: title.trim(),
+        format,
+        status,
+        updatedAt: today,
+        summary: summary.trim(),
+        draftContent: draftContent.trim(),
+        tags: parseTagsInput(tagsText),
+      });
+
+      // 새 글 저장이 성공하면 입력창을 초기화합니다.
+      if (!editingIdea) {
+        setTitle('');
+        setSummary('');
+        setDraftContent('');
+        setTagsText('');
+      }
+    } catch (error) {
+      setErrorMessage(
+        error?.message ||
+          '아이디어를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+      );
+    }
   };
 
   return (
@@ -91,7 +105,8 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
           <button
             type="button"
             onClick={onCancelEdit}
-            className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 hover:text-amber-950 px-2.5 py-1.5 rounded-lg hover:bg-amber-100 transition cursor-pointer"
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 hover:text-amber-950 px-2.5 py-1.5 rounded-lg hover:bg-amber-100 disabled:opacity-50 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
             수정 취소
@@ -114,9 +129,10 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
             <input
               type="text"
               value={title}
+              disabled={isSubmitting}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="예: 영미 단편소설로 배우는 영어 에세이 구성법"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
 
@@ -126,8 +142,9 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
             </label>
             <select
               value={format}
+              disabled={isSubmitting}
               onChange={(event) => setFormat(event.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             >
               {IDEA_FORMAT_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -143,8 +160,9 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
             </label>
             <select
               value={status}
+              disabled={isSubmitting}
               onChange={(event) => setStatus(event.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             >
               {IDEA_STATUS_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -162,9 +180,10 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
           <input
             type="text"
             value={summary}
+            disabled={isSubmitting}
             onChange={(event) => setSummary(event.target.value)}
             placeholder="어떤 독자를 대상으로 무엇을 전하고 싶은지 한두 문장으로 적어 보세요."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
           />
         </div>
 
@@ -175,9 +194,10 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
           <textarea
             rows={4}
             value={draftContent}
+            disabled={isSubmitting}
             onChange={(event) => setDraftContent(event.target.value)}
             placeholder="도입부 문장, 핵심 질문, 인용하고 싶은 원문 구절 등을 자유롭게 메모하세요."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
           />
         </div>
 
@@ -189,17 +209,24 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
             <input
               type="text"
               value={tagsText}
+              disabled={isSubmitting}
               onChange={(event) => setTagsText(event.target.value)}
               placeholder="예: 영시, 특강, 번역"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
 
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition cursor-pointer shadow-xs shrink-0"
+            disabled={isSubmitting}
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer shadow-xs shrink-0"
           >
-            {editingIdea ? (
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Firestore에 저장 중...
+              </>
+            ) : editingIdea ? (
               <>
                 <Save className="w-4 h-4" />
                 초고 수정 저장
@@ -207,7 +234,7 @@ export default function IdeaForm({ editingIdea, onSave, onCancelEdit }) {
             ) : (
               <>
                 <Feather className="w-4 h-4" />
-                아이디어 추가하기
+                아이디어 저장하기
               </>
             )}
           </button>

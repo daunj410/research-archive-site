@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Lock, PlusCircle, Save, X } from 'lucide-react';
+import { Loader2, Lock, PlusCircle, Save, X } from 'lucide-react';
 import { isValidHttpsUrl, parseTagsInput } from '../utils/urlValidator';
 
 // 관리자 전용 연구 자료 등록·수정 폼 컴포넌트입니다.
-export default function ResearchForm({ editingItem, onSave, onCancel }) {
+export default function ResearchForm({
+  editingItem,
+  isSubmitting,
+  onSave,
+  onCancel,
+}) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('논문 · 연구 노트');
   const [year, setYear] = useState('2026');
@@ -36,34 +41,43 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
     }
   }, [editingItem]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    // 이미 저장 중이라면 중복 제출을 막습니다.
+    if (isSubmitting) return;
 
     if (!title.trim() || !summary.trim()) {
       setErrorMessage('제목과 연구 요약은 꼭 입력해 주세요.');
       return;
     }
 
-    // 외부 논문·파일 링크는 반드시 https:// 주소인지 확인합니다.
+    // Google Drive, 학술지 논문 등 외부 링크는 반드시 https:// 주소만 허용합니다.
     if (!isValidHttpsUrl(externalUrl)) {
       setErrorMessage(
-        '외부 링크는 보안 연결(https://)로 시작하는 올바른 웹 주소만 등록할 수 있습니다.'
+        '외부 링크(Google Drive·논문 URL)는 https:// 로 시작하는 올바른 주소만 등록할 수 있습니다.'
       );
       return;
     }
 
-    onSave({
-      id: editingItem ? editingItem.id : `res-${Date.now()}`,
-      title: title.trim(),
-      category: category.trim() || '연구 자료',
-      year: year.trim() || '2026',
-      summary: summary.trim(),
-      tags: parseTagsInput(tagsText),
-      externalUrl: externalUrl.trim(),
-      sourceLabel: sourceLabel.trim() || '외부 논문·원문 링크 열기',
-    });
-
     setErrorMessage('');
+
+    try {
+      await onSave({
+        id: editingItem ? editingItem.id : null,
+        title: title.trim(),
+        category: category.trim() || '연구 자료',
+        year: year.trim() || '2026',
+        summary: summary.trim(),
+        tags: parseTagsInput(tagsText),
+        externalUrl: externalUrl.trim(),
+        sourceLabel: sourceLabel.trim() || '외부 논문·자료 링크 열기',
+      });
+    } catch (error) {
+      setErrorMessage(
+        error?.message || '연구 자료를 저장하지 못했습니다. 다시 시도해 주세요.'
+      );
+    }
   };
 
   return (
@@ -85,7 +99,8 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 hover:text-amber-950 px-2.5 py-1.5 rounded-lg hover:bg-amber-100 transition cursor-pointer"
+          disabled={isSubmitting}
+          className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 hover:text-amber-950 px-2.5 py-1.5 rounded-lg hover:bg-amber-100 disabled:opacity-50 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
           닫기
@@ -107,9 +122,10 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
             <input
               type="text"
               value={title}
+              disabled={isSubmitting}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="예: 셰익스피어 『맥베스』의 상징과 운명관"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
 
@@ -120,9 +136,10 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
             <input
               type="text"
               value={category}
+              disabled={isSubmitting}
               onChange={(event) => setCategory(event.target.value)}
               placeholder="예: 논문 · 영시"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
 
@@ -133,9 +150,10 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
             <input
               type="text"
               value={year}
+              disabled={isSubmitting}
               onChange={(event) => setYear(event.target.value)}
               placeholder="2026"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
         </div>
@@ -147,23 +165,25 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
           <textarea
             rows={3}
             value={summary}
+            disabled={isSubmitting}
             onChange={(event) => setSummary(event.target.value)}
             placeholder="방문자가 이 연구 자료의 핵심 내용을 한눈에 이해할 수 있도록 2~3문장으로 요약해 주세요."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
           />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-amber-950 mb-1.5">
-              외부 파일·논문 링크 (https:// 필수) *
+              외부 파일(Google Drive)·논문 링크 (https:// 필수) *
             </label>
             <input
               type="url"
               value={externalUrl}
+              disabled={isSubmitting}
               onChange={(event) => setExternalUrl(event.target.value)}
-              placeholder="https://example.org/paper"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              placeholder="https://drive.google.com/file/d/... 또는 학술지 링크"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
 
@@ -174,9 +194,10 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
             <input
               type="text"
               value={sourceLabel}
+              disabled={isSubmitting}
               onChange={(event) => setSourceLabel(event.target.value)}
-              placeholder="예: 학술지 원문 보기, 구글 드라이브 PDF"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              placeholder="예: Google Drive PDF 열기, 학술지 원문 보기"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
         </div>
@@ -188,9 +209,10 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
           <input
             type="text"
             value={tagsText}
+            disabled={isSubmitting}
             onChange={(event) => setTagsText(event.target.value)}
             placeholder="예: 셰익스피어, 비극, 서사학"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
           />
         </div>
 
@@ -198,15 +220,22 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium text-amber-950 hover:bg-amber-100 transition cursor-pointer"
+            disabled={isSubmitting}
+            className="px-4 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium text-amber-950 hover:bg-amber-100 disabled:opacity-50 transition cursor-pointer"
           >
             취소
           </button>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition cursor-pointer shadow-xs"
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer shadow-xs"
           >
-            {editingItem ? (
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Firestore에 저장 중...
+              </>
+            ) : editingItem ? (
               <>
                 <Save className="w-4 h-4" />
                 수정 내용 저장
@@ -214,7 +243,7 @@ export default function ResearchForm({ editingItem, onSave, onCancel }) {
             ) : (
               <>
                 <PlusCircle className="w-4 h-4" />
-                연구 자료 추가
+                연구 자료 저장
               </>
             )}
           </button>
