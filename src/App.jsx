@@ -6,6 +6,7 @@ import {
   Loader2,
   PlusCircle,
   Sparkles,
+  Volume2,
   X,
 } from 'lucide-react';
 import AdminAccessView from './components/AdminAccessView';
@@ -20,6 +21,7 @@ import ResearchCard from './components/ResearchCard';
 import ResearchForm from './components/ResearchForm';
 import SearchAndTagFilter from './components/SearchAndTagFilter';
 import TasksView from './components/TasksView';
+import TtsPlayerModal from './components/TtsPlayerModal';
 import {
   canViewItem,
   isAdminUser,
@@ -102,11 +104,16 @@ export default function App() {
   const [ideaSearch, setIdeaSearch] = useState('');
   const [ideaTag, setIdeaTag] = useState('전체');
 
-  // 관리자 폼 및 AI 초고 생성 모달 상태
+  // 관리자 폼 및 AI 초고·TTS 모달 상태
   const [showResearchForm, setShowResearchForm] = useState(false);
   const [editingResearch, setEditingResearch] = useState(null);
   const [editingIdea, setEditingIdea] = useState(null);
   const [showAiDraftModal, setShowAiDraftModal] = useState(false);
+  const [ttsModal, setTtsModal] = useState({
+    isOpen: false,
+    title: 'AI 음성 낭독 (TTS)',
+    text: '',
+  });
 
   // 1. 서버리스 AI API 키 설정 여부 확인
   useEffect(() => {
@@ -680,6 +687,13 @@ export default function App() {
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onDelete={handleDeleteResearch}
+                    onSpeak={(target) =>
+                      setTtsModal({
+                        isOpen: true,
+                        title: `음성 낭독: ${target.title}`,
+                        text: `${target.title}.\n\n${target.summary || ''}`,
+                      })
+                    }
                   />
                 ))}
               </div>
@@ -737,14 +751,30 @@ export default function App() {
               </div>
 
               {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setShowAiDraftModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-xs self-start sm:self-auto cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  AI 초고 생성 &amp; API 키 설정
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTtsModal({
+                        isOpen: true,
+                        title: 'AI 음성 낭독 스튜디오 (TTS)',
+                        text: '',
+                      })
+                    }
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition shadow-xs cursor-pointer"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    AI 음성 낭독 (TTS)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAiDraftModal(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-xs cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    AI 초고 생성 &amp; API 키 설정
+                  </button>
+                </div>
               )}
             </div>
 
@@ -783,6 +813,13 @@ export default function App() {
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onDelete={handleDeleteIdea}
+                    onSpeak={(target) =>
+                      setTtsModal({
+                        isOpen: true,
+                        title: `음성 낭독: ${target.title}`,
+                        text: `${target.title}.\n\n${target.summary || ''}\n\n${target.draftContent || ''}`,
+                      })
+                    }
                   />
                 ))}
               </div>
@@ -859,6 +896,22 @@ export default function App() {
           topics={topics}
           researchItems={visibleResearch}
           onSaveToFirestore={handleSaveIdea}
+        />
+      )}
+
+      {/* 관리자 전용 gemini-3.8-flash-tts 음성 낭독 모달 */}
+      {isAdmin && (
+        <TtsPlayerModal
+          isOpen={ttsModal.isOpen}
+          initialTitle={ttsModal.title}
+          initialText={ttsModal.text}
+          onClose={() =>
+            setTtsModal((prev) => ({
+              ...prev,
+              isOpen: false,
+            }))
+          }
+          onOpenApiKeyModal={() => setShowAiDraftModal(true)}
         />
       )}
     </div>

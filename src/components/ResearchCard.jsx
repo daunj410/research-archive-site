@@ -6,6 +6,7 @@ import {
   Lock,
   Pencil,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import { getSafeExternalUrl } from '../utils/urlValidator';
 import VisibilityBadge from './VisibilityBadge';
@@ -18,6 +19,7 @@ export default function ResearchCard({
   onSelectTag,
   onEdit,
   onDelete,
+  onSpeak,
 }) {
   const safeUrl = getSafeExternalUrl(item.externalUrl);
   const isDeleting = deletingId === item.id;
@@ -95,6 +97,16 @@ export default function ResearchCard({
           </span>
 
           <div className="flex items-center gap-2">
+            {onSpeak && (
+              <button
+                type="button"
+                onClick={() => onSpeak(item)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 transition cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                음성 듣기
+              </button>
+            )}
             <button
               type="button"
               disabled={isDeleting}

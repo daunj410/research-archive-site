@@ -3,6 +3,16 @@
 
 const STORAGE_KEY = 'my_research_lab_gemini_api_key';
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const GEMINI_TTS_MODEL = 'gemini-3.8-flash-tts';
+
+// Gemini TTS에서 선택할 수 있는 목소리 프리셋 목록
+export const TTS_VOICE_OPTIONS = [
+  { id: 'Kore', label: 'Kore (차분하고 또렷한 목소리)' },
+  { id: 'Puck', label: 'Puck (경쾌하고 생동감 있는 목소리)' },
+  { id: 'Zephyr', label: 'Zephyr (밝고 부드러운 목소리)' },
+  { id: 'Charon', label: 'Charon (깊고 안정적인 목소리)' },
+  { id: 'Fenrir', label: 'Fenrir (힘 있고 무게감 있는 목소리)' },
+];
 
 // 프롬프트 프리셋 목록 (원하는 글 형식을 한 번에 고를 수 있습니다)
 export const AI_PROMPT_PRESETS = [
@@ -227,4 +237,155 @@ ${contextLines.join('\n\n')}
       tags: [preset.label],
     };
   }
+}
+
+/**
+ * Gemini TTS가 반환한 Base64 PCM(audio/L16) 데이터를
+ * 브라우저 <audio>에서 바로 재생·다운로드할 수 있는 WAV Blob으로 변환합니다.
+ */
+function pcmBase64ToWavBlob(base64Data, sampleRate = 24000) {
+  const binaryString = window.atob(base64Data);
+  const pcmLength = binaryString.length;
+  const buffer = new ArrayBuffer(44 + pcmLength);
+  const view = new DataView(buffer);
+
+  const writeString = (offset, str) => {
+    for (let i = 0; i < str.length; i += 1) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  // 표준 RIFF WAV 헤더 (44바이트, 1채널 16-bit PCM)
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + pcmLength, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // AudioFormat = 1 (PCM)
+  view.setUint16(22, 1, true); // NumChannels = 1 (Mono)
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // ByteRate = SampleRate * 1 * 16/8
+  view.setUint16(32, 2, true); // BlockAlign
+  view.setUint16(34, 16, true); // BitsPerSample
+  writeString(36, 'data');
+  view.setUint32(40, pcmLength, true);
+
+  const pcmBytes = new Uint8Array(buffer, 44);
+  for (let i = 0; i < pcmLength; i += 1) {
+    pcmBytes[i] = binaryString.charCodeAt(i);
+  }
+
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+/**
+ * mimeType 문자열에서 샘플레이트(rate=24000 등)를 추출합니다.
+ */
+function extractSampleRate(mimeType = '') {
+  const match = mimeType.match(/rate=(\d+)/i);
+  return match ? Number(match[1]) : 24000;
+}
+
+/**
+ * gemini-3.8-flash-tts 모델을 호출해 입력 텍스트를 음성(WAV Blob URL)으로 변환합니다.
+ */
+export async function generateSpeechWithGemini({
+  text,
+  voiceName = 'Kore',
+}) {
+  const apiKey = getStoredGeminiKey();
+  if (!apiKey) {
+    throw new Error(
+      '저장된 Gemini API 키가 없습니다. 먼저 [AI 초고 생성 & API 키 설정]에서 키를 저장해 주세요.'
+    );
+  }
+
+  const cleanedText = (text || '').trim();
+  if (!cleanedText) {
+    throw new Error('음성으로 변환할 텍스트를 입력해 주세요.');
+  }
+
+  let response;
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: cleanedText }],
+            },
+          ],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: {
+                  voiceName,
+                },
+              },
+            },
+          },
+        }),
+      }
+    );
+  } catch {
+    throw new Error(
+      '네트워크 연결에 실패했습니다. 인터넷 상태를 확인한 뒤 다시 시도해 주세요.'
+    );
+  }
+
+  if (!response.ok) {
+    let errorDetail = '';
+    try {
+      const errJson = await response.json();
+      errorDetail = errJson?.error?.message || '';
+    } catch {
+      errorDetail = '';
+    }
+    if (response.status === 404) {
+      throw new Error(
+        `요청한 음성 모델(${GEMINI_TTS_MODEL})을 찾지 못했습니다. API 키의 모델 사용 권한을 확인해 주세요.`
+      );
+    }
+    throw new Error(toFriendlyGeminiError(response.status, errorDetail));
+  }
+
+  const data = await response.json();
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const audioPart = parts.find((part) => part?.inlineData?.data);
+
+  if (!audioPart?.inlineData?.data) {
+    throw new Error('AI가 음성 데이터를 생성하지 못했습니다. 문장을 조금 줄여서 다시 시도해 주세요.');
+  }
+
+  const { data: base64Audio, mimeType = 'audio/L16;rate=24000' } =
+    audioPart.inlineData;
+
+  let audioBlob;
+  if (
+    mimeType.includes('wav') ||
+    mimeType.includes('mp3') ||
+    mimeType.includes('mpeg') ||
+    mimeType.includes('ogg')
+  ) {
+    const binary = window.atob(base64Audio);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    audioBlob = new Blob([bytes], { type: mimeType });
+  } else {
+    const sampleRate = extractSampleRate(mimeType);
+    audioBlob = pcmBase64ToWavBlob(base64Audio, sampleRate);
+  }
+
+  return {
+    audioUrl: URL.createObjectURL(audioBlob),
+    mimeType: audioBlob.type,
+  };
 }
