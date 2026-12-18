@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Feather, Loader2, Lock, Save, X } from 'lucide-react';
+import { VISIBILITY_OPTIONS } from '../config/admin';
 import {
   IDEA_FORMAT_OPTIONS,
   IDEA_STATUS_OPTIONS,
 } from '../data/sampleData';
 import { parseTagsInput } from '../utils/urlValidator';
 
-// 관리자 전용 콘텐츠 초고 및 아이디어 작성·수정 폼 컴포넌트입니다.
+// 관리자 전용 논문·콘텐츠 초고 및 아이디어 작성·수정 폼 컴포넌트입니다.
 export default function IdeaForm({
   editingIdea,
+  topics = [],
   isSubmitting,
   onSave,
   onCancelEdit,
@@ -16,17 +18,20 @@ export default function IdeaForm({
   const [title, setTitle] = useState('');
   const [format, setFormat] = useState(IDEA_FORMAT_OPTIONS[0]);
   const [status, setStatus] = useState(IDEA_STATUS_OPTIONS[0]);
+  const [topicTitle, setTopicTitle] = useState('');
+  const [visibility, setVisibility] = useState('lab');
   const [summary, setSummary] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // 수정할 아이디어를 선택하면 입력칸에 기존 내용을 자동으로 채웁니다.
   useEffect(() => {
     if (editingIdea) {
       setTitle(editingIdea.title || '');
       setFormat(editingIdea.format || IDEA_FORMAT_OPTIONS[0]);
       setStatus(editingIdea.status || IDEA_STATUS_OPTIONS[0]);
+      setTopicTitle(editingIdea.topicTitle || '');
+      setVisibility(editingIdea.visibility || 'lab');
       setSummary(editingIdea.summary || '');
       setDraftContent(editingIdea.draftContent || '');
       setTagsText((editingIdea.tags || []).join(', '));
@@ -35,6 +40,8 @@ export default function IdeaForm({
       setTitle('');
       setFormat(IDEA_FORMAT_OPTIONS[0]);
       setStatus(IDEA_STATUS_OPTIONS[0]);
+      setTopicTitle('');
+      setVisibility('lab');
       setSummary('');
       setDraftContent('');
       setTagsText('');
@@ -44,8 +51,6 @@ export default function IdeaForm({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    // 저장 진행 중일 때는 중복 클릭을 방지합니다.
     if (isSubmitting) return;
 
     if (!title.trim() || !summary.trim()) {
@@ -62,13 +67,14 @@ export default function IdeaForm({
         title: title.trim(),
         format,
         status,
+        topicTitle,
+        visibility,
         updatedAt: today,
         summary: summary.trim(),
         draftContent: draftContent.trim(),
         tags: parseTagsInput(tagsText),
       });
 
-      // 새 글 저장이 성공하면 입력창을 초기화합니다.
       if (!editingIdea) {
         setTitle('');
         setSummary('');
@@ -96,8 +102,8 @@ export default function IdeaForm({
           </span>
           <h2 className="text-lg font-bold text-amber-950">
             {editingIdea
-              ? '콘텐츠 초고·아이디어 수정하기'
-              : '새 콘텐츠 초고 · 아이디어 기록하기'}
+              ? '논문·콘텐츠 초고 수정하기'
+              : '새 논문·콘텐츠 초고 기록하기'}
           </h2>
         </div>
 
@@ -124,21 +130,21 @@ export default function IdeaForm({
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="md:col-span-2">
             <label className="block text-xs font-semibold text-amber-950 mb-1.5">
-              콘텐츠 제목 *
+              제목 *
             </label>
             <input
               type="text"
               value={title}
               disabled={isSubmitting}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="예: 영미 단편소설로 배우는 영어 에세이 구성법"
+              placeholder="예: 영미 단편소설 서사 구조 논문 서론 초고"
               className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-amber-950 mb-1.5">
-              콘텐츠 형식
+              형식
             </label>
             <select
               value={format}
@@ -173,6 +179,45 @@ export default function IdeaForm({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-amber-950 mb-1.5">
+              접근 권한 (공개 범위)
+            </label>
+            <select
+              value={visibility}
+              disabled={isSubmitting}
+              onChange={(event) => setVisibility(event.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm"
+            >
+              {VISIBILITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label} — {opt.description}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-amber-950 mb-1.5">
+              연결할 연구 주제 (선택)
+            </label>
+            <select
+              value={topicTitle}
+              disabled={isSubmitting}
+              onChange={(event) => setTopicTitle(event.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm"
+            >
+              <option value="">주제 미지정</option>
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.title}>
+                  {topic.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <div>
           <label className="block text-xs font-semibold text-amber-950 mb-1.5">
             핵심 기획 요약 *
@@ -182,7 +227,7 @@ export default function IdeaForm({
             value={summary}
             disabled={isSubmitting}
             onChange={(event) => setSummary(event.target.value)}
-            placeholder="어떤 독자를 대상으로 무엇을 전하고 싶은지 한두 문장으로 적어 보세요."
+            placeholder="핵심 논지와 대상 독자를 한두 문장으로 적어 보세요."
             className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
           />
         </div>

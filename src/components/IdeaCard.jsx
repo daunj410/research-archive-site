@@ -1,6 +1,13 @@
-import { Calendar, Loader2, Lock, Pencil, Trash2 } from 'lucide-react';
+import {
+  Calendar,
+  FolderKanban,
+  Loader2,
+  Lock,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
+import VisibilityBadge from './VisibilityBadge';
 
-// 콘텐츠 상태별로 눈에 잘 띄는 배지 색상을 돌려줍니다.
 function getStatusBadgeClass(status) {
   if (status === '발행 준비') {
     return 'bg-emerald-50 text-emerald-800 border-emerald-200';
@@ -11,7 +18,7 @@ function getStatusBadgeClass(status) {
   return 'bg-violet-50 text-violet-800 border-violet-200';
 }
 
-// 개별 콘텐츠 초고·아이디어 카드 컴포넌트입니다.
+// 개별 논문·콘텐츠 초고 카드 컴포넌트입니다.
 export default function IdeaCard({
   idea,
   isAdmin,
@@ -27,10 +34,9 @@ export default function IdeaCard({
 
   return (
     <article className="bg-white rounded-2xl border border-stone-200 shadow-xs hover:shadow-md transition-shadow flex flex-col overflow-hidden">
-      {/* 1. 방문자 공개 열람 영역 */}
       <div className="p-5 sm:p-6 flex-1 flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
                 idea.status
@@ -41,6 +47,7 @@ export default function IdeaCard({
             <span className="text-xs font-medium text-stone-500">
               {idea.format}
             </span>
+            <VisibilityBadge visibility={idea.visibility || 'public'} />
           </div>
 
           <span className="inline-flex items-center gap-1 text-xs text-stone-400">
@@ -48,6 +55,13 @@ export default function IdeaCard({
             {dateText}
           </span>
         </div>
+
+        {idea.topicTitle && (
+          <p className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-800 mb-1.5">
+            <FolderKanban className="w-3.5 h-3.5" />
+            {idea.topicTitle}
+          </p>
+        )}
 
         <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2">
           {idea.title}
@@ -57,7 +71,6 @@ export default function IdeaCard({
           {idea.summary}
         </p>
 
-        {/* 초고 메모 미리보기 박스 */}
         {idea.draftContent && (
           <div className="rounded-xl bg-[#FAF8F4] border border-stone-200/80 p-4 mb-4 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
@@ -69,7 +82,6 @@ export default function IdeaCard({
           </div>
         )}
 
-        {/* 태그 목록 */}
         {idea.tags && idea.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-auto">
             {idea.tags.map((tag) => (
@@ -86,7 +98,6 @@ export default function IdeaCard({
         )}
       </div>
 
-      {/* 2. 관리자 전용 수정·삭제 영역 (관리자 이메일 로그인 시에만 표시) */}
       {isAdmin && (
         <div className="bg-amber-50/90 border-t-2 border-dashed border-amber-300 px-5 py-3 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-900">

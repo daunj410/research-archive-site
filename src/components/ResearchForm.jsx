@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Lock, PlusCircle, Save, X } from 'lucide-react';
+import { VISIBILITY_OPTIONS } from '../config/admin';
 import { isValidHttpsUrl, parseTagsInput } from '../utils/urlValidator';
 
 // 관리자 전용 연구 자료 등록·수정 폼 컴포넌트입니다.
 export default function ResearchForm({
   editingItem,
+  topics = [],
   isSubmitting,
   onSave,
   onCancel,
@@ -12,18 +14,21 @@ export default function ResearchForm({
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('논문 · 연구 노트');
   const [year, setYear] = useState('2026');
+  const [topicTitle, setTopicTitle] = useState('');
+  const [visibility, setVisibility] = useState('public');
   const [summary, setSummary] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
   const [sourceLabel, setSourceLabel] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // 수정 버튼을 눌렀을 때 기존 자료 내용을 입력창에 채워 넣습니다.
   useEffect(() => {
     if (editingItem) {
       setTitle(editingItem.title || '');
       setCategory(editingItem.category || '논문 · 연구 노트');
       setYear(editingItem.year || '2026');
+      setTopicTitle(editingItem.topicTitle || '');
+      setVisibility(editingItem.visibility || 'public');
       setSummary(editingItem.summary || '');
       setTagsText((editingItem.tags || []).join(', '));
       setExternalUrl(editingItem.externalUrl || '');
@@ -33,6 +38,8 @@ export default function ResearchForm({
       setTitle('');
       setCategory('논문 · 연구 노트');
       setYear('2026');
+      setTopicTitle('');
+      setVisibility('public');
       setSummary('');
       setTagsText('');
       setExternalUrl('');
@@ -43,8 +50,6 @@ export default function ResearchForm({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    // 이미 저장 중이라면 중복 제출을 막습니다.
     if (isSubmitting) return;
 
     if (!title.trim() || !summary.trim()) {
@@ -52,7 +57,6 @@ export default function ResearchForm({
       return;
     }
 
-    // Google Drive, 학술지 논문 등 외부 링크는 반드시 https:// 주소만 허용합니다.
     if (!isValidHttpsUrl(externalUrl)) {
       setErrorMessage(
         '외부 링크(Google Drive·논문 URL)는 https:// 로 시작하는 올바른 주소만 등록할 수 있습니다.'
@@ -68,6 +72,8 @@ export default function ResearchForm({
         title: title.trim(),
         category: category.trim() || '연구 자료',
         year: year.trim() || '2026',
+        topicTitle,
+        visibility,
         summary: summary.trim(),
         tags: parseTagsInput(tagsText),
         externalUrl: externalUrl.trim(),
@@ -155,6 +161,46 @@ export default function ResearchForm({
               placeholder="2026"
               className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 disabled:bg-stone-100"
             />
+          </div>
+        </div>
+
+        {/* 공개 범위 및 연결 연구 주제 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-amber-950 mb-1.5">
+              접근 권한 (공개 범위)
+            </label>
+            <select
+              value={visibility}
+              disabled={isSubmitting}
+              onChange={(event) => setVisibility(event.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm"
+            >
+              {VISIBILITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label} — {opt.description}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-amber-950 mb-1.5">
+              연결할 연구 주제 (선택)
+            </label>
+            <select
+              value={topicTitle}
+              disabled={isSubmitting}
+              onChange={(event) => setTopicTitle(event.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-sm"
+            >
+              <option value="">주제 미지정</option>
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.title}>
+                  {topic.title}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

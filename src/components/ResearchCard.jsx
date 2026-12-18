@@ -1,14 +1,16 @@
 import {
   AlertTriangle,
   ExternalLink,
+  FolderKanban,
   Loader2,
   Lock,
   Pencil,
   Trash2,
 } from 'lucide-react';
 import { getSafeExternalUrl } from '../utils/urlValidator';
+import VisibilityBadge from './VisibilityBadge';
 
-// 개별 연구 자료 카드: 상단은 방문자 공개 영역, 하단 점선 박스는 관리자 전용 버튼 영역입니다.
+// 개별 연구 자료 카드: 상단은 열람 영역(공개 범위 배지 포함), 하단은 관리자 전용 버튼 영역입니다.
 export default function ResearchCard({
   item,
   isAdmin,
@@ -17,22 +19,30 @@ export default function ResearchCard({
   onEdit,
   onDelete,
 }) {
-  // https:// 로 시작하는 안전한 링크만 클릭할 수 있도록 검증합니다.
   const safeUrl = getSafeExternalUrl(item.externalUrl);
   const isDeleting = deletingId === item.id;
 
   return (
     <article className="bg-white rounded-2xl border border-stone-200 shadow-xs hover:shadow-md transition-shadow flex flex-col overflow-hidden">
-      {/* 1. 방문자 공개 열람 영역 */}
       <div className="p-5 sm:p-6 flex-1 flex flex-col">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-stone-100 text-stone-700">
-            {item.category || '연구 자료'}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-stone-100 text-stone-700">
+              {item.category || '연구 자료'}
+            </span>
+            <VisibilityBadge visibility={item.visibility || 'public'} />
+          </div>
           <span className="text-xs font-medium text-stone-500">
             {item.year}년
           </span>
         </div>
+
+        {item.topicTitle && (
+          <p className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-800 mb-1.5">
+            <FolderKanban className="w-3.5 h-3.5" />
+            {item.topicTitle}
+          </p>
+        )}
 
         <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2.5">
           {item.title}
@@ -42,7 +52,6 @@ export default function ResearchCard({
           {item.summary}
         </p>
 
-        {/* 태그 목록 (클릭 시 해당 태그로 바로 필터링) */}
         {item.tags && item.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-5">
             {item.tags.map((tag) => (
@@ -58,7 +67,6 @@ export default function ResearchCard({
           </div>
         )}
 
-        {/* 외부 파일(Google Drive)·논문 링크 (https:// 검증 + 새 탭 안전 열기) */}
         <div className="pt-3 border-t border-stone-100">
           {safeUrl ? (
             <a
@@ -79,7 +87,6 @@ export default function ResearchCard({
         </div>
       </div>
 
-      {/* 2. 관리자 전용 수정·삭제 영역 (관리자 이메일 로그인 시에만 표시) */}
       {isAdmin && (
         <div className="bg-amber-50/90 border-t-2 border-dashed border-amber-300 px-5 py-3 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-900">
