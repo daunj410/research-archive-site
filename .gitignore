@@ -1,0 +1,28 @@
+# 의존성 및 빌드 결과물
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# 에디터 및 운영체제 임시 파일
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+Thumbs.db
+
+# 환경변수 파일 (실수로 GitHub에 올라가지 않도록 방지)
+.env
+.env.*
+
+# 이 폴더에 원래 있던 개인/수업 파일 (공개 GitHub 저장소에 올리지 않음)
+AI 방과후 강의계획서 생성 프롬프트.md
+AI 윤리 3차시 수업 슬라이드.pptx
+AI와 친해지기 수업 제안서.hwpx
+KakaoTalk_261210_140012.png
+index.ox-quiz.backup.html

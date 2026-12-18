@@ -1,0 +1,113 @@
+import { Calendar, Lock, Pencil, Trash2 } from 'lucide-react';
+
+// 콘텐츠 상태별로 눈에 잘 띄는 배지 색상을 돌려줍니다.
+function getStatusBadgeClass(status) {
+  if (status === '발행 준비') {
+    return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+  }
+  if (status === '초고 작성 중') {
+    return 'bg-sky-50 text-sky-800 border-sky-200';
+  }
+  return 'bg-violet-50 text-violet-800 border-violet-200';
+}
+
+// 개별 콘텐츠 초고·아이디어 카드 컴포넌트입니다.
+export default function IdeaCard({
+  idea,
+  isAdminMode,
+  onSelectTag,
+  onEdit,
+  onDelete,
+}) {
+  return (
+    <article className="bg-white rounded-2xl border border-stone-200 shadow-xs hover:shadow-md transition-shadow flex flex-col overflow-hidden">
+      {/* 1. 방문자 공개 열람 영역 */}
+      <div className="p-5 sm:p-6 flex-1 flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
+                idea.status
+              )}`}
+            >
+              {idea.status}
+            </span>
+            <span className="text-xs font-medium text-stone-500">
+              {idea.format}
+            </span>
+          </div>
+
+          <span className="inline-flex items-center gap-1 text-xs text-stone-400">
+            <Calendar className="w-3.5 h-3.5" />
+            {idea.updatedAt}
+          </span>
+        </div>
+
+        <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2">
+          {idea.title}
+        </h3>
+
+        <p className="text-sm text-slate-600 leading-relaxed mb-4">
+          {idea.summary}
+        </p>
+
+        {/* 초고 메모 미리보기 박스 */}
+        {idea.draftContent && (
+          <div className="rounded-xl bg-[#FAF8F4] border border-stone-200/80 p-4 mb-4 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
+              초고 · 구성 메모
+            </p>
+            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+              {idea.draftContent}
+            </p>
+          </div>
+        )}
+
+        {/* 태그 목록 */}
+        {idea.tags && idea.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-auto">
+            {idea.tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => onSelectTag(tag)}
+                className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 transition cursor-pointer"
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 2. 관리자 전용 수정·삭제 영역 (방문자 모드에서는 보이지 않습니다) */}
+      {isAdminMode && (
+        <div className="bg-amber-50/90 border-t-2 border-dashed border-amber-300 px-5 py-3 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-900">
+            <Lock className="w-3.5 h-3.5 text-amber-700" />
+            관리자 전용
+          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onEdit(idea)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              수정
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(idea.id)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              삭제
+            </button>
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* 영문학 연구 서재 분위기에 맞춘 기본 글꼴 설정 */
+@layer base {
+  body {
+    font-family: 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #FAF8F4;
+    color: #1E293B;
+  }
+
+  h1, h2, h3, .font-serif-kr {
+    font-family: 'Noto Serif KR', Georgia, serif;
+  }
+}
